@@ -3,6 +3,7 @@ import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { pool } from '../config/database';
 import { createError } from '../middleware/error.middleware';
 import ledgerService from '../services/ledger.service';
+import notificationService from '../services/notification.service';
 
 const router = Router();
 
@@ -150,6 +151,19 @@ router.put('/tasks/:id/start', async (req: any, res, next) => {
       return next(createError('Task not found or cannot be started', 404));
     }
 
+    await notificationService.createNotificationsForRoles(
+      ['manager'],
+      {
+        title: 'Task started',
+        message: `${req.user.email} started "${result.rows[0].title}".`,
+        category: 'task',
+        route: '/manager/tasks',
+        sourceType: 'task',
+        sourceId: result.rows[0].id,
+        createdBy: req.user.userId,
+      }
+    );
+
     res.json(result.rows[0]);
   } catch (error) {
     next(error);
@@ -177,6 +191,19 @@ router.put('/tasks/:id/complete', async (req: any, res, next) => {
       req.params.id,
       { taskId: req.params.id, completedBy: req.user.userId },
       req.user.userId
+    );
+
+    await notificationService.createNotificationsForRoles(
+      ['manager'],
+      {
+        title: 'Task completed',
+        message: `${req.user.email} completed "${result.rows[0].title}".`,
+        category: 'task',
+        route: '/manager/tasks',
+        sourceType: 'task',
+        sourceId: result.rows[0].id,
+        createdBy: req.user.userId,
+      }
     );
 
     res.json(result.rows[0]);
@@ -477,6 +504,19 @@ router.post('/defects', async (req: any, res, next) => {
         severity || 'medium',
         JSON.stringify({ description, reportedBy: req.user.userId }),
       ]
+    );
+
+    await notificationService.createNotificationsForRoles(
+      ['manager', 'qc_technician'],
+      {
+        title: 'New defect reported',
+        message: `${req.user.email} reported a ${severity || 'medium'} severity defect.`,
+        category: 'quality',
+        route: '/manager/quality',
+        sourceType: 'quality_issue',
+        sourceId: result.rows[0].id,
+        createdBy: req.user.userId,
+      }
     );
 
     res.status(201).json(result.rows[0]);

@@ -197,7 +197,7 @@ router.get('/attendance/alerts', requireRole('admin', 'manager'), async (req, re
        WHERE u.role IN ('worker', 'driver', 'technician', 'qc_technician')
          AND u.is_active = true
          AND u.shift_start IS NOT NULL
-         AND CURRENT_TIME > (u.shift_start + ($1 || ' minutes')::interval)
+         AND LOCALTIME > (u.shift_start + make_interval(mins => $1::integer))
          AND NOT EXISTS (
            SELECT 1
            FROM attendance_logs a

@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Box, Paper, Typography, Stack, Chip } from '@mui/material';
-import TopBarActions from './TopBarActions';
+import AuthTopBarActions from './AuthTopBarActions';
 import { useI18n } from '../../i18n/I18nProvider';
 
 type AuthShellProps = {
@@ -39,7 +39,7 @@ const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children }) => {
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h6">{t('app.name')}</Typography>
-          <TopBarActions />
+          <AuthTopBarActions />
         </Box>
         <Stack spacing={2} sx={{ mt: 6 }}>
           <Typography variant="h2" sx={{ maxWidth: 420 }}>

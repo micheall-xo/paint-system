@@ -13,6 +13,12 @@ export interface AuthRequest extends Request {
   };
 }
 
+export interface AuthenticatedUser {
+  userId: string;
+  role: string;
+  email: string;
+}
+
 type DbUser = {
   id: string;
   email: string;
@@ -32,55 +38,7 @@ export const authenticate = async (
       throw createError('Authentication required', 401);
     }
 
-    const token = authHeader.substring(7);
-    const jwtSecret = process.env.JWT_SECRET;
-
-    if (!jwtSecret) {
-      throw createError('JWT secret not configured', 500);
-    }
-
-    const decoded = jwt.verify(token, jwtSecret) as {
-      userId: string;
-      role: string;
-      email: string;
-      iat: number;
-      exp: number;
-    };
-
-    // Check blacklist (logout)
-    const redis = await getRedisClient();
-    if (redis) {
-      const tokenHash = generateTokenHash(token);
-      const isBlacklisted = await redis.get(`blacklist:${tokenHash}`);
-      if (isBlacklisted) {
-        throw createError('Token has been revoked', 401);
-      }
-    }
-
-    // PostgreSQL lookup
-    const result = await pool.query<DbUser>(
-      `SELECT id, email, role, is_active
-       FROM users
-       WHERE id = $1
-       LIMIT 1`,
-      [decoded.userId]
-    );
-
-    const user = result.rows[0];
-
-    if (!user) {
-      throw createError('User not found', 401);
-    }
-
-    if (!user.is_active) {
-      throw createError('User account is suspended', 403);
-    }
-
-    req.user = {
-      userId: user.id,
-      role: user.role,
-      email: user.email,
-    };
+    req.user = await authenticateAccessToken(authHeader.substring(7));
 
     next();
   } catch (error: any) {
@@ -89,6 +47,55 @@ export const authenticate = async (
     }
     next(error);
   }
+};
+
+export const authenticateAccessToken = async (token: string): Promise<AuthenticatedUser> => {
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret) {
+    throw createError('JWT secret not configured', 500);
+  }
+
+  const decoded = jwt.verify(token, jwtSecret) as {
+    userId: string;
+    role: string;
+    email: string;
+    iat: number;
+    exp: number;
+  };
+
+  const redis = await getRedisClient();
+  if (redis) {
+    const tokenHash = generateTokenHash(token);
+    const isBlacklisted = await redis.get(`blacklist:${tokenHash}`);
+    if (isBlacklisted) {
+      throw createError('Token has been revoked', 401);
+    }
+  }
+
+  const result = await pool.query<DbUser>(
+    `SELECT id, email, role, is_active
+     FROM users
+     WHERE id = $1
+     LIMIT 1`,
+    [decoded.userId]
+  );
+
+  const user = result.rows[0];
+
+  if (!user) {
+    throw createError('User not found', 401);
+  }
+
+  if (!user.is_active) {
+    throw createError('User account is suspended', 403);
+  }
+
+  return {
+    userId: user.id,
+    role: user.role,
+    email: user.email,
+  };
 };
 
 export const requireRole = (...allowedRoles: string[]) => {

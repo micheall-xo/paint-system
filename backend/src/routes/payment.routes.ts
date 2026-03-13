@@ -16,6 +16,8 @@ const createIntentSchema = z.object({
   country: z.string().optional(),
 });
 
+type CreateIntentPayload = z.infer<typeof createIntentSchema>;
+
 // Create payment intent
 router.get('/methods', authenticate, async (req, res) => {
   res.json([
@@ -28,7 +30,7 @@ router.get('/methods', authenticate, async (req, res) => {
 
 router.post('/create-intent', authenticate, async (req: any, res, next) => {
   try {
-    const data = createIntentSchema.parse(req.body);
+    const data: CreateIntentPayload = createIntentSchema.parse(req.body);
     const result = await paymentService.createPaymentIntent(data);
     res.json(result);
   } catch (error: any) {

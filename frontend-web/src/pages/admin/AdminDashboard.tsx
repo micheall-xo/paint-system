@@ -11,6 +11,9 @@ import ProductManagement from './ProductManagement';
 import AnalyticsDashboard from './AnalyticsDashboard';
 import AuditLogs from './AuditLogs';
 import SystemIntegrity from './SystemIntegrity';
+import MessagesPage from '../shared/MessagesPage';
+import NotificationsPage from '../shared/NotificationsPage';
+import FleetTrackingPage from '../shared/FleetTrackingPage';
 
 const AdminDashboard: React.FC = () => {
   return (
@@ -26,6 +29,9 @@ const AdminDashboard: React.FC = () => {
         <Route path="analytics" element={<AnalyticsDashboard />} />
         <Route path="audit-logs" element={<AuditLogs />} />
         <Route path="integrity" element={<SystemIntegrity />} />
+        <Route path="fleet" element={<FleetTrackingPage />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

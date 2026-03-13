@@ -17,6 +17,8 @@ const scanSchema = z.object({
   imageHash: z.string().optional(),
 });
 
+type ScanPayload = z.infer<typeof scanSchema>;
+
 // Register NFC tag (admin/manager only)
 router.post('/register', authenticate, async (req: any, res, next) => {
   try {
@@ -39,7 +41,7 @@ router.post('/register', authenticate, async (req: any, res, next) => {
 // Scan NFC tag
 router.post('/scan', authenticate, async (req: any, res, next) => {
   try {
-    const scanData = scanSchema.parse(req.body);
+    const scanData: ScanPayload = scanSchema.parse(req.body);
     const result = await nfcService.scanTag(scanData, req.user.userId);
     res.json(result);
   } catch (error: any) {

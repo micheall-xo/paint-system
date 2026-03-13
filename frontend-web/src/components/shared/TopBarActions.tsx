@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   Box,
+  Badge,
   IconButton,
   Menu,
   MenuItem,
@@ -20,15 +21,17 @@ import {
   DarkMode as DarkModeIcon,
   LightMode as LightModeIcon,
   Add as AddIcon,
+  Forum as ForumIcon,
   Notifications as NotificationsIcon,
+  Download as DownloadIcon,
 } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
+import { useMessages } from '../../contexts/MessagesContext';
 import { useColorMode } from '../../theme/ColorModeContext';
 import { useI18n } from '../../i18n/I18nProvider';
-import {
-  getNotificationPermission,
-  requestNotificationPermission,
-  showBrowserNotification,
-} from '../../services/notifications';
+import { useNotifications } from '../../contexts/NotificationContext';
+import { usePwa } from '../../contexts/PwaContext';
+import { useAuthStore } from '../../store/authStore';
 
 const languageLabels: Record<string, string> = {
   en: 'English',
@@ -44,11 +47,15 @@ const emptyCustom = { code: '', label: '', translations: '' };
 const TopBarActions: React.FC = () => {
   const { mode, toggleMode } = useColorMode();
   const { language, languages, setLanguage, addCustomLanguage, t } = useI18n();
+  const { unreadCount } = useNotifications();
+  const { unreadCount: unreadMessageCount } = useMessages();
+  const { canInstall, installApp } = usePwa();
+  const user = useAuthStore((state) => state.user);
+  const navigate = useNavigate();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [customOpen, setCustomOpen] = React.useState(false);
   const [customForm, setCustomForm] = React.useState(emptyCustom);
   const [customError, setCustomError] = React.useState('');
-  const [notificationState, setNotificationState] = React.useState(getNotificationPermission());
 
   const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -85,35 +92,51 @@ const TopBarActions: React.FC = () => {
   const activeLanguageLabel =
     languageLabels[language] || languages.find((lang) => lang.code === language)?.label || language.toUpperCase();
 
-  const handleNotificationClick = async () => {
-    if (notificationState === 'granted') {
-      showBrowserNotification('Paint System', {
-        body: 'Notifications are enabled.',
-      });
-      return;
-    }
-    if (notificationState === 'denied') {
-      showBrowserNotification('Paint System', {
-        body: 'Notifications are blocked in your browser settings.',
-      });
-      return;
-    }
-    const permission = await requestNotificationPermission();
-    setNotificationState(permission);
-    if (permission === 'granted') {
-      showBrowserNotification('Paint System', {
-        body: 'Notifications are now enabled.',
-      });
-    }
+  const routeBaseByRole: Record<string, string> = {
+    admin: '/admin',
+    manager: '/manager',
+    qc_technician: '/manager',
+    driver: '/driver',
+    worker: '/worker',
+    customer: '/customer',
+  };
+
+  const portalBaseRoute = routeBaseByRole[user?.role || ''] || '/login';
+  const navigateToPortalPage = (page: 'messages' | 'notifications') => {
+    navigate(portalBaseRoute === '/login' ? '/login' : `${portalBaseRoute}/${page}`);
   };
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <Tooltip title="Notifications">
-        <IconButton color="inherit" onClick={handleNotificationClick} aria-label="notifications">
-          <NotificationsIcon />
+      <Tooltip title="Messages">
+        <IconButton
+          color="inherit"
+          onClick={() => navigateToPortalPage('messages')}
+          aria-label="messages"
+        >
+          <Badge badgeContent={unreadMessageCount} color="primary">
+            <ForumIcon />
+          </Badge>
         </IconButton>
       </Tooltip>
+      <Tooltip title="Notifications">
+        <IconButton
+          color="inherit"
+          onClick={() => navigateToPortalPage('notifications')}
+          aria-label="notifications"
+        >
+          <Badge badgeContent={unreadCount} color="error">
+            <NotificationsIcon />
+          </Badge>
+        </IconButton>
+      </Tooltip>
+      {canInstall && (
+        <Tooltip title="Install app">
+          <IconButton color="inherit" onClick={() => installApp()} aria-label="install app">
+            <DownloadIcon />
+          </IconButton>
+        </Tooltip>
+      )}
       <Tooltip title={mode === 'light' ? t('theme.switchDark') : t('theme.switchLight')}>
         <IconButton color="inherit" onClick={toggleMode} aria-label="toggle theme">
           {mode === 'light' ? <DarkModeIcon /> : <LightModeIcon />}

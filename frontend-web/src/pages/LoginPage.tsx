@@ -4,6 +4,7 @@ import { TextField, Button, Typography, Box, Alert, Link, CircularProgress } fro
 import { useAuthStore } from '../store/authStore';
 import AuthShell from '../components/shared/AuthShell';
 import { useI18n } from '../i18n/I18nProvider';
+import { usePwa } from '../contexts/PwaContext';
 
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -18,6 +19,30 @@ const LoginPage: React.FC = () => {
   });
   const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
+  const { canInstall, installApp, isInstalled } = usePwa();
+
+  const extractErrorText = (err: any) => {
+    const data = err?.response?.data;
+    const retryAfterSeconds = Number(data?.retryAfterSeconds || 0);
+
+    if (err?.response?.status === 429) {
+      return retryAfterSeconds > 0
+        ? `Too many sign-in attempts. Try again in about ${Math.ceil(retryAfterSeconds / 60)} minute(s).`
+        : 'Too many sign-in attempts. Please wait a few minutes before trying again.';
+    }
+
+    if (typeof data === 'string' && data.trim()) {
+      return data;
+    }
+    if (typeof data?.error === 'string') {
+      return data.error;
+    }
+    if (typeof data?.message === 'string') {
+      return data.message;
+    }
+
+    return 'Invalid Email or password';
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +69,9 @@ const LoginPage: React.FC = () => {
           case 'worker':
             navigate('/worker');
             break;
+          case 'driver':
+            navigate('/driver');
+            break;
           case 'customer':
             navigate('/customer');
             break;
@@ -52,7 +80,7 @@ const LoginPage: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError('Invalid Email or password');
+      setError(extractErrorText(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -106,6 +134,17 @@ const LoginPage: React.FC = () => {
         >
           {isSubmitting ? `${t('actions.signIn')}...` : t('actions.signIn')}
         </Button>
+        {(canInstall || isInstalled) && (
+          <Button
+            fullWidth
+            variant="outlined"
+            sx={{ mb: 2 }}
+            onClick={() => installApp()}
+            disabled={isInstalled}
+          >
+            {isInstalled ? 'App installed on this device' : 'Install app to this device'}
+          </Button>
+        )}
         <Box sx={{ textAlign: 'center' }}>
           <Typography variant="body2">
             {t('auth.noAccount')}{' '}

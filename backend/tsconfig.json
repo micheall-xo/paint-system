@@ -24,6 +24,8 @@
   "exclude": [
     "node_modules",
     "dist",
-    "**/*.test.ts"
+    "**/*.test.ts",
+    "src/services/api.ts",
+    "src/services/store/**/*"
   ]
 }

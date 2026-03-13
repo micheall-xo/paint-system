@@ -372,44 +372,6 @@ router.get('/batches', async (req, res, next) => {
   }
 });
 
-router.post('/batches', async (req, res, next) => {
-  try {
-    const schema = z.object({
-      batchNumber: z.string().min(1),
-      productId: z.string().uuid(),
-      quantity: z.number().positive(),
-      productionDate: z.string().optional(),
-      expiryDate: z.string().optional(),
-      assignedWorkerId: z.string().uuid().optional(),
-      status: z.enum(['pending', 'in_progress', 'completed', 'approved', 'rejected']).optional(),
-    });
-    const data = schema.parse(req.body);
-
-    const result = await pool.query(
-      `INSERT INTO production_batches 
-       (batch_number, product_id, quantity, production_date, expiry_date, assigned_worker_id, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
-      [
-        data.batchNumber,
-        data.productId,
-        data.quantity,
-        data.productionDate || new Date(),
-        data.expiryDate || null,
-        data.assignedWorkerId || null,
-        data.status || 'pending',
-      ]
-    );
-
-    res.status(201).json(result.rows[0]);
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return next(createError('Validation error: ' + error.errors[0].message, 400));
-    }
-    next(error);
-  }
-});
-
 router.put('/batches/:id/approve', async (req: any, res, next) => {
   try {
     const result = await pool.query(

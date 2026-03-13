@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { pool } from '../config/database';
 import { createError } from '../middleware/error.middleware';
+import notificationService from '../services/notification.service';
 
 const router = Router();
 
@@ -162,6 +163,31 @@ router.put('/orders/:id/cancel', async (req: any, res, next) => {
       return next(createError('Order not found or cannot be cancelled', 400));
     }
 
+    await Promise.all([
+      notificationService.createNotification({
+        userId: req.user.userId,
+        title: 'Order cancelled',
+        message: `Your order ${result.rows[0].order_number} has been cancelled.`,
+        category: 'order',
+        route: '/customer/orders',
+        sourceType: 'order',
+        sourceId: result.rows[0].id,
+        createdBy: req.user.userId,
+      }),
+      notificationService.createNotificationsForRoles(
+        ['admin'],
+        {
+          title: 'Customer cancelled an order',
+          message: `Order ${result.rows[0].order_number} was cancelled by the customer.`,
+          category: 'order',
+          route: '/admin',
+          sourceType: 'order',
+          sourceId: result.rows[0].id,
+          createdBy: req.user.userId,
+        }
+      ),
+    ]);
+
     res.json(result.rows[0]);
   } catch (error) {
     next(error);
@@ -225,6 +251,37 @@ router.post('/orders', async (req: any, res, next) => {
         [order.id, item.productId, item.batchId || null, item.quantity, item.unitPrice, item.subtotal]
       );
     }
+
+    await Promise.all([
+      notificationService.createNotification({
+        userId: req.user.userId,
+        title: 'Order received',
+        message: `Order ${order.order_number} was created successfully.`,
+        category: 'order',
+        route: '/customer/orders',
+        sourceType: 'order',
+        sourceId: order.id,
+        metadata: {
+          totalAmount,
+        },
+        createdBy: req.user.userId,
+      }),
+      notificationService.createNotificationsForRoles(
+        ['admin'],
+        {
+          title: 'New customer order',
+          message: `A new order ${order.order_number} is waiting for processing.`,
+          category: 'order',
+          route: '/admin',
+          sourceType: 'order',
+          sourceId: order.id,
+          metadata: {
+            totalAmount,
+          },
+          createdBy: req.user.userId,
+        }
+      ),
+    ]);
 
     res.status(201).json(order);
   } catch (error) {

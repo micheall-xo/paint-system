@@ -5,10 +5,11 @@ import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import AuthShell from '../../components/shared/AuthShell';
 import { useI18n } from '../../i18n/I18nProvider';
+import { usePwa } from '../../contexts/PwaContext';
 
-type RoleOption = 'customer' | 'manager' | 'worker';
+type RoleOption = 'customer' | 'manager' | 'worker' | 'driver';
 
-const roleOptions: RoleOption[] = ['customer', 'manager', 'worker'];
+const roleOptions: RoleOption[] = ['customer', 'manager', 'worker', 'driver'];
 
 const emailRegex = /\S+@\S+\.\S+/;
 
@@ -28,6 +29,7 @@ const Register: React.FC = () => {
   const setUser = useAuthStore((state) => state.setUser);
   const navigate = useNavigate();
   const { t } = useI18n();
+  const { canInstall, installApp, isInstalled } = usePwa();
 
   const validate = () => {
     const nextErrors: Record<string, string> = {};
@@ -58,8 +60,22 @@ const Register: React.FC = () => {
 
   const extractErrorText = (err: any) => {
     const data = err?.response?.data;
+    const retryAfterSeconds = Number(data?.retryAfterSeconds || 0);
+
+    if (err?.response?.status === 429) {
+      return retryAfterSeconds > 0
+        ? `Too many authentication attempts. Try again in about ${Math.ceil(retryAfterSeconds / 60)} minute(s).`
+        : 'Too many authentication attempts. Please wait a few minutes before trying again.';
+    }
+
+    if (typeof data === 'string' && data.trim()) {
+      return data;
+    }
     if (typeof data?.message === 'string') {
       return data.message;
+    }
+    if (typeof data?.error === 'string') {
+      return data.error;
     }
     if (Array.isArray(data?.message)) {
       return data.message.join(', ');
@@ -96,6 +112,9 @@ const Register: React.FC = () => {
         break;
       case 'worker':
         navigate('/worker');
+        break;
+      case 'driver':
+        navigate('/driver');
         break;
       default:
         navigate('/');
@@ -268,6 +287,17 @@ const Register: React.FC = () => {
         >
           {loading ? t('actions.createAccountLoading') : t('actions.register')}
         </Button>
+        {(canInstall || isInstalled) && (
+          <Button
+            fullWidth
+            variant="outlined"
+            sx={{ mb: 2 }}
+            onClick={() => installApp()}
+            disabled={isInstalled}
+          >
+            {isInstalled ? 'App installed on this device' : 'Install app to this device'}
+          </Button>
+        )}
       </form>
     </AuthShell>
   );

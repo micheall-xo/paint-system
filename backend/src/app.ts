@@ -10,6 +10,7 @@ import { rateLimiter } from './middleware/rateLimiter.middleware';
 import { auditLog } from './middleware/audit.middleware';
 import { connectDB } from './config/database';
 import { ensureSchemaCompatibility } from './config/schemaCompatibility';
+import { initRedis } from './config/redis';
 
 // Routes
 import authRoutes from './routes/auth.routes';
@@ -25,6 +26,9 @@ import operationsRoutes from './routes/operations.routes';
 import logisticsRoutes from './routes/logistics.routes';
 import syncRoutes from './routes/sync.routes';
 import trackingRoutes from './routes/tracking.routes';
+import notificationRoutes from './routes/notification.routes';
+import messagesRoutes from './routes/messages.routes';
+import realtimeRoutes from './routes/realtime.routes';
 
 const app: Express = express();
 const server = createServer(app);
@@ -81,6 +85,9 @@ app.use(`/api/${apiVersion}/operations`, operationsRoutes);
 app.use(`/api/${apiVersion}/logistics`, logisticsRoutes);
 app.use(`/api/${apiVersion}/sync`, syncRoutes);
 app.use(`/api/${apiVersion}/tracking`, trackingRoutes);
+app.use(`/api/${apiVersion}/notifications`, notificationRoutes);
+app.use(`/api/${apiVersion}/messages`, messagesRoutes);
+app.use(`/api/${apiVersion}/events`, realtimeRoutes);
 
 // 404 handler
 app.use((req: Request, res: Response) => {
@@ -91,6 +98,7 @@ app.use((req: Request, res: Response) => {
 app.use(errorHandler);
 
 const startServer = async () => {
+  await initRedis();
   await connectDB();
   await ensureSchemaCompatibility();
 
@@ -105,6 +113,5 @@ startServer().catch((error) => {
   logger.error('Failed to start server', error);
   process.exit(1);
 });
-console.log(">>> ACTIVE DATABASE_URL:", process.env.DATABASE_URL);
 
 export default app;

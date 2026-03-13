@@ -1,4 +1,10 @@
 {
-  "compilerOptions": {},
-  "extends": "expo/tsconfig.base"
+  "files": [],
+  "include": [],
+  "exclude": [
+    "backend",
+    "frontend-web",
+    "mobile-app",
+    "node_modules"
+  ]
 }

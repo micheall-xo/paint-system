@@ -10,6 +10,9 @@ import QualityControl from './QualityControl';
 import InventoryTracking from './InventoryTracking';
 import Reports from './Reports';
 import AttendanceAlerts from './AttendanceAlerts';
+import MessagesPage from '../shared/MessagesPage';
+import NotificationsPage from '../shared/NotificationsPage';
+import FleetTrackingPage from '../shared/FleetTrackingPage';
 
 const ManagerDashboard: React.FC = () => {
   const user = useAuthStore((state) => state.user);
@@ -26,6 +29,9 @@ const ManagerDashboard: React.FC = () => {
         {!isQcTechnician && <Route path="inventory" element={<InventoryTracking />} />}
         {!isQcTechnician && <Route path="reports" element={<Reports />} />}
         {!isQcTechnician && <Route path="attendance-alerts" element={<AttendanceAlerts />} />}
+        {!isQcTechnician && <Route path="fleet" element={<FleetTrackingPage />} />}
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="*" element={<Navigate to={isQcTechnician ? '/manager/quality' : '/manager'} replace />} />
       </Route>
     </Routes>

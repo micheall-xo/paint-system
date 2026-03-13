@@ -371,11 +371,30 @@ CREATE TABLE IF NOT EXISTS trip_batches (
   UNIQUE (trip_id, batch_id)
 );
 
+CREATE TABLE IF NOT EXISTS fleet_facility_settings (
+  singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
+  name TEXT NOT NULL DEFAULT 'Main Dispatch Hub',
+  lat NUMERIC(10,7),
+  lng NUMERIC(10,7),
+  radius_meters INTEGER NOT NULL DEFAULT 300,
+  updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS geofence_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   trip_id UUID NOT NULL REFERENCES fleet_trips(id) ON DELETE CASCADE,
   truck_id UUID NOT NULL REFERENCES fleet_trucks(id) ON DELETE CASCADE,
-  event_type TEXT NOT NULL CHECK (event_type IN ('entered_destination','left_destination')),
+  event_type TEXT NOT NULL CHECK (event_type IN ('left_facility','returned_to_facility','entered_destination','left_destination')),
+  latitude NUMERIC(10,7) NOT NULL,
+  longitude NUMERIC(10,7) NOT NULL,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS trip_location_points (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  trip_id UUID NOT NULL REFERENCES fleet_trips(id) ON DELETE CASCADE,
+  truck_id UUID NOT NULL REFERENCES fleet_trucks(id) ON DELETE CASCADE,
   latitude NUMERIC(10,7) NOT NULL,
   longitude NUMERIC(10,7) NOT NULL,
   recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -388,6 +407,59 @@ CREATE TABLE IF NOT EXISTS offline_sync_events (
   payload JSONB NOT NULL,
   occurred_at TIMESTAMPTZ NOT NULL,
   received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'general',
+  route TEXT,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  source_type TEXT,
+  source_id UUID,
+  is_read BOOLEAN NOT NULL DEFAULT false,
+  read_at TIMESTAMPTZ,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS conversations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_type TEXT NOT NULL DEFAULT 'direct',
+  direct_key TEXT NOT NULL UNIQUE,
+  created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS conversation_participants (
+  conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_read_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (conversation_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
@@ -404,6 +476,8 @@ CREATE INDEX IF NOT EXISTS idx_ledger_entity ON transaction_ledger(entity_type, 
 CREATE INDEX IF NOT EXISTS idx_attendance_user_clock_in ON attendance_logs(user_id, clock_in DESC);
 CREATE INDEX IF NOT EXISTS idx_zone_logs_user_entered ON worker_zone_logs(user_id, entered_at DESC);
 CREATE INDEX IF NOT EXISTS idx_fleet_trips_status ON fleet_trips(status);
+CREATE INDEX IF NOT EXISTS idx_geofence_events_trip_recorded ON geofence_events(trip_id, recorded_at DESC);
+CREATE INDEX IF NOT EXISTS idx_trip_location_points_trip_recorded ON trip_location_points(trip_id, recorded_at DESC);
 CREATE INDEX IF NOT EXISTS idx_offline_sync_user ON offline_sync_events(user_id, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_material_containers_code ON material_containers(container_code);
 CREATE INDEX IF NOT EXISTS idx_material_scan_logs_batch ON material_scan_logs(batch_id, scan_timestamp DESC);
@@ -411,3 +485,10 @@ CREATE INDEX IF NOT EXISTS idx_equipment_assets_code ON equipment_assets(asset_c
 CREATE INDEX IF NOT EXISTS idx_equipment_maintenance_asset ON equipment_maintenance_logs(equipment_id, performed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_batch_corrections_batch ON batch_corrections(batch_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_qc_tests_batch ON qc_tests(batch_id, tested_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON notifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(user_id, is_read, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_conversations_direct_key ON conversations(direct_key);
+CREATE INDEX IF NOT EXISTS idx_conversations_updated_at ON conversations(updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_conversation_participants_user ON conversation_participants(user_id, conversation_id);
+CREATE INDEX IF NOT EXISTS idx_messages_conversation_created ON messages(conversation_id, created_at DESC);

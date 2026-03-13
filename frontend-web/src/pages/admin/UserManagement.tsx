@@ -206,6 +206,7 @@ const UserManagement: React.FC = () => {
           <MenuItem value="admin">Admin</MenuItem>
           <MenuItem value="manager">Manager</MenuItem>
           <MenuItem value="worker">Worker</MenuItem>
+          <MenuItem value="driver">Driver</MenuItem>
           <MenuItem value="customer">Customer</MenuItem>
         </TextField>
       </Box>
@@ -328,6 +329,7 @@ const UserManagement: React.FC = () => {
               <MenuItem value="admin">Admin</MenuItem>
               <MenuItem value="manager">Manager</MenuItem>
               <MenuItem value="worker">Worker</MenuItem>
+              <MenuItem value="driver">Driver</MenuItem>
               <MenuItem value="customer">Customer</MenuItem>
             </TextField>
           </Box>

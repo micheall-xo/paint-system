@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Box,Drawer,AppBar,Toolbar,List,Typography,Divider,IconButton,ListItem,ListItemButton,ListItemIcon,ListItemText,Button,} from '@mui/material';
-import { Menu as MenuIcon,Dashboard as DashboardIcon,People as PeopleIcon,Payment as PaymentIcon,Inventory as InventoryIcon,Assessment as AssessmentIcon,Security as SecurityIcon,History as HistoryIcon,LocalOffer as LocalOfferIcon,Category as CategoryIcon,Logout as LogoutIcon,} from '@mui/icons-material';
+import { Menu as MenuIcon,Dashboard as DashboardIcon,People as PeopleIcon,Payment as PaymentIcon,Inventory as InventoryIcon,Assessment as AssessmentIcon,Security as SecurityIcon,History as HistoryIcon,LocalOffer as LocalOfferIcon,Category as CategoryIcon,Logout as LogoutIcon,LocalShipping as LocalShippingIcon,} from '@mui/icons-material';
 import { useAuthStore } from '../../store/authStore';
 import { useI18n } from '../../i18n/I18nProvider';
 import TopBarActions from '../shared/TopBarActions';
@@ -26,6 +26,7 @@ const AdminLayout: React.FC = () => {
     { text: t('nav.analytics'), icon: <AssessmentIcon />, path: '/admin/analytics' },
     { text: t('nav.auditLogs'), icon: <HistoryIcon />, path: '/admin/audit-logs' },
     { text: t('nav.integrity'), icon: <SecurityIcon />, path: '/admin/integrity' },
+    { text: t('nav.fleetTracking'), icon: <LocalShippingIcon />, path: '/admin/fleet' },
   ];
 
   const handleDrawerToggle = () => {

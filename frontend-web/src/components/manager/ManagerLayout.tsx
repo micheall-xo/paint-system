@@ -26,6 +26,7 @@ import {
   Assessment as ReportIcon,
   AccessAlarm as AttendanceIcon,
   Logout as LogoutIcon,
+  LocalShipping as LocalShippingIcon,
 } from '@mui/icons-material';
 import { useAuthStore } from '../../store/authStore';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -52,6 +53,7 @@ const ManagerLayout: React.FC = () => {
         { text: t('nav.batchApproval'), icon: <ApproveIcon />, path: '/manager/batches' },
         { text: t('nav.qualityControl'), icon: <QualityIcon />, path: '/manager/quality' },
         { text: 'Attendance Alerts', icon: <AttendanceIcon />, path: '/manager/attendance-alerts' },
+        { text: t('nav.fleetTracking'), icon: <LocalShippingIcon />, path: '/manager/fleet' },
         { text: t('nav.inventoryTracking'), icon: <InventoryIcon />, path: '/manager/inventory' },
         { text: t('nav.reports'), icon: <ReportIcon />, path: '/manager/reports' },
       ];

@@ -4,6 +4,7 @@ import { authenticate } from '../middleware/auth.middleware';
 import { authRateLimiter } from '../middleware/rateLimiter.middleware';
 import { createError } from '../middleware/error.middleware';
 import { z } from 'zod';
+import { pool } from '../config/database';
 
 const router = Router();
 
@@ -13,7 +14,6 @@ const registerSchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
   phone: z.string().optional(),
-  role: z.enum(['admin', 'manager', 'worker', 'customer', 'driver', 'technician', 'qc_technician']),
 });
 
 const loginSchema = z.object({
@@ -21,11 +21,17 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-// Register
+type RegisterPayload = z.infer<typeof registerSchema>;
+type LoginPayload = z.infer<typeof loginSchema>;
+
+// Public registration: force role to "customer"
 router.post('/register', authRateLimiter, async (req, res, next) => {
   try {
-    const data = registerSchema.parse(req.body);
-    const result = await authService.register(data);
+    const data: RegisterPayload = registerSchema.parse(req.body);
+    const result = await authService.register({
+      ...data,
+      role: 'customer',
+    });
     res.status(201).json(result);
   } catch (error: any) {
     if (error instanceof z.ZodError) {
@@ -38,7 +44,7 @@ router.post('/register', authRateLimiter, async (req, res, next) => {
 // Login
 router.post('/login', authRateLimiter, async (req, res, next) => {
   try {
-    const data = loginSchema.parse(req.body);
+    const data: LoginPayload = loginSchema.parse(req.body);
     const result = await authService.login(data);
     res.json(result);
   } catch (error: any) {
@@ -79,8 +85,7 @@ router.post('/refresh', async (req, res, next) => {
 // Get current user
 router.get('/me', authenticate, async (req: any, res, next) => {
   try {
-    const { query } = require('../config/database');
-    const result = await query(
+    const result = await pool.query(
       'SELECT id, email, role, first_name, last_name, phone, created_at FROM users WHERE id = $1',
       [req.user.userId]
     );

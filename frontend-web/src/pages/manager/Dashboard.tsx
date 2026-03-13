@@ -34,15 +34,36 @@ const Dashboard: React.FC = () => {
 
   const fetchDashboardStats = async () => {
     try {
-      const [summaryResponse, attendanceResponse] = await Promise.all([
+      const [summaryResult, attendanceResult] = await Promise.allSettled([
         api.get('/manager/summary'),
         api.get('/operations/attendance/alerts'),
       ]);
+
+      const summaryData =
+        summaryResult.status === 'fulfilled'
+          ? summaryResult.value.data
+          : {
+              pendingTasks: 0,
+              inProgressBatches: 0,
+              pendingApprovals: 0,
+              qualityIssues: 0,
+            };
+
       const attendanceAlerts =
-        Number(attendanceResponse?.data?.lateEntries?.length || 0) +
-        Number(attendanceResponse?.data?.missingClockIn?.length || 0);
+        attendanceResult.status === 'fulfilled'
+          ? Number(attendanceResult.value?.data?.lateEntries?.length || 0) +
+            Number(attendanceResult.value?.data?.missingClockIn?.length || 0)
+          : 0;
+
+      if (summaryResult.status === 'rejected') {
+        console.error('Failed to fetch manager summary:', summaryResult.reason);
+      }
+      if (attendanceResult.status === 'rejected') {
+        console.error('Failed to fetch attendance alerts:', attendanceResult.reason);
+      }
+
       setStats({
-        ...summaryResponse.data,
+        ...summaryData,
         attendanceAlerts,
       });
     } catch (error) {

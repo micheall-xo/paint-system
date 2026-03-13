@@ -3,6 +3,7 @@ import { authenticate, requireRole } from '../middleware/auth.middleware';
 import { pool } from '../config/database';
 import { createError } from '../middleware/error.middleware';
 import ledgerService from '../services/ledger.service';
+import notificationService from '../services/notification.service';
 
 const router = Router();
 
@@ -113,6 +114,21 @@ router.post('/tasks', async (req: any, res, next) => {
       req.user.userId
     );
 
+    await notificationService.createNotification({
+      userId: assignedTo,
+      title: 'New task assigned',
+      message: `You have been assigned "${title}".`,
+      category: 'task',
+      route: '/worker/tasks',
+      sourceType: 'task',
+      sourceId: result.rows[0].id,
+      metadata: {
+        priority: result.rows[0].priority,
+        dueDate: result.rows[0].due_date,
+      },
+      createdBy: req.user.userId,
+    });
+
     res.status(201).json(result.rows[0]);
   } catch (error) {
     next(error);
@@ -140,10 +156,24 @@ router.delete('/tasks/:id', async (req: any, res, next) => {
 // Update task
 router.put('/tasks/:id', async (req: any, res, next) => {
   try {
-    const { title, description, priority, dueDate, status } = req.body;
+    const { title, description, assignedTo, priority, dueDate, status } = req.body;
     const updates: string[] = [];
     const params: any[] = [];
     let paramCount = 1;
+
+    const existingTaskResult = await pool.query(
+      `SELECT id, title, assigned_to, priority, due_date, status
+       FROM tasks
+       WHERE id = $1
+       LIMIT 1`,
+      [req.params.id]
+    );
+
+    if (existingTaskResult.rows.length === 0) {
+      return next(createError('Task not found', 404));
+    }
+
+    const existingTask = existingTaskResult.rows[0];
 
     if (title) {
       updates.push(`title = $${paramCount}`);
@@ -153,6 +183,11 @@ router.put('/tasks/:id', async (req: any, res, next) => {
     if (description !== undefined) {
       updates.push(`description = $${paramCount}`);
       params.push(description);
+      paramCount++;
+    }
+    if (assignedTo) {
+      updates.push(`assigned_to = $${paramCount}`);
+      params.push(assignedTo);
       paramCount++;
     }
     if (priority) {
@@ -187,7 +222,31 @@ router.put('/tasks/:id', async (req: any, res, next) => {
       return next(createError('Task not found', 404));
     }
 
-    res.json(result.rows[0]);
+    const updatedTask = result.rows[0];
+    const recipientUserId = updatedTask.assigned_to || existingTask.assigned_to;
+
+    if (recipientUserId) {
+      const wasReassigned = Boolean(assignedTo) && assignedTo !== existingTask.assigned_to;
+      await notificationService.createNotification({
+        userId: recipientUserId,
+        title: wasReassigned ? 'Task reassigned to you' : 'Task updated',
+        message: wasReassigned
+          ? `You are now responsible for "${updatedTask.title}".`
+          : `"${updatedTask.title}" was updated by a manager.`,
+        category: 'task',
+        route: '/worker/tasks',
+        sourceType: 'task',
+        sourceId: updatedTask.id,
+        metadata: {
+          status: updatedTask.status,
+          priority: updatedTask.priority,
+          dueDate: updatedTask.due_date,
+        },
+        createdBy: req.user.userId,
+      });
+    }
+
+    res.json(updatedTask);
   } catch (error) {
     next(error);
   }
@@ -302,6 +361,19 @@ router.put('/batches/:id/approve', async (req: any, res, next) => {
       req.user.userId
     );
 
+    if (result.rows[0]?.assigned_worker_id) {
+      await notificationService.createNotification({
+        userId: result.rows[0].assigned_worker_id,
+        title: 'Batch approved',
+        message: `Batch ${result.rows[0].batch_number} has been approved.`,
+        category: 'batch',
+        route: '/worker/history',
+        sourceType: 'batch',
+        sourceId: result.rows[0].id,
+        createdBy: req.user.userId,
+      });
+    }
+
     res.json(result.rows[0]);
   } catch (error) {
     next(error);
@@ -330,6 +402,19 @@ router.put('/batches/:id/reject', async (req: any, res, next) => {
       { batchId: req.params.id, rejectedBy: req.user.userId },
       req.user.userId
     );
+
+    if (result.rows[0]?.assigned_worker_id) {
+      await notificationService.createNotification({
+        userId: result.rows[0].assigned_worker_id,
+        title: 'Batch rejected',
+        message: `Batch ${result.rows[0].batch_number} was rejected and needs attention.`,
+        category: 'batch',
+        route: '/worker/history',
+        sourceType: 'batch',
+        sourceId: result.rows[0].id,
+        createdBy: req.user.userId,
+      });
+    }
 
     res.json(result.rows[0]);
   } catch (error) {

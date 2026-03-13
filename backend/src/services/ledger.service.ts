@@ -15,6 +15,49 @@ export interface LedgerBlock {
 }
 
 export class LedgerService {
+  private isSha256Hash(value: string | null | undefined): boolean {
+    return typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value);
+  }
+
+  private canonicalTimestamp(value: Date | string | null | undefined): string {
+    if (!value) {
+      return '';
+    }
+
+    if (value instanceof Date) {
+      return value.toISOString();
+    }
+
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? String(value) : parsed.toISOString();
+  }
+
+  private canonicalDataHash(dataHash: string | null | undefined, data: unknown): string {
+    if (dataHash) {
+      return dataHash;
+    }
+
+    return generateHash(JSON.stringify(data ?? null));
+  }
+
+  private buildBlockData(params: {
+    previousHash: string | null;
+    timestamp: Date | string | null | undefined;
+    transactionType: string | null | undefined;
+    entityType: string | null | undefined;
+    entityId: string | null | undefined;
+    dataHash: string | null | undefined;
+    data?: unknown;
+    createdBy: string | null | undefined;
+  }): string {
+    return `${params.previousHash || ''}${this.canonicalTimestamp(params.timestamp)}${
+      params.transactionType || ''
+    }${params.entityType || ''}${params.entityId || ''}${this.canonicalDataHash(
+      params.dataHash,
+      params.data
+    )}${params.createdBy || ''}`;
+  }
+
   async createTransaction(
     transactionType: string,
     entityType: string,
@@ -40,7 +83,16 @@ export class LedgerService {
 
     // Create block data
     const timestamp = new Date();
-    const blockData = `${previousHash || ''}${timestamp.toISOString()}${transactionType}${entityType}${entityId}${dataHash}${userId}`;
+    const blockData = this.buildBlockData({
+      previousHash,
+      timestamp,
+      transactionType,
+      entityType,
+      entityId,
+      dataHash,
+      data: transactionData,
+      createdBy: userId,
+    });
     const transactionHash = generateHash(blockData);
 
     // Insert into ledger
@@ -87,6 +139,23 @@ export class LedgerService {
       issues.push('Block 1: Previous hash should be null');
     }
 
+    const firstBlockHash = generateHash(
+      this.buildBlockData({
+        previousHash: null,
+        timestamp: blocks[0].created_at,
+        transactionType: blocks[0].transaction_type ?? blocks[0].action,
+        entityType: blocks[0].entity_type,
+        entityId: blocks[0].entity_id,
+        dataHash: blocks[0].data_hash,
+        data: blocks[0].data,
+        createdBy: blocks[0].created_by,
+      })
+    );
+
+    if (this.isSha256Hash(blocks[0].transaction_hash) && firstBlockHash !== blocks[0].transaction_hash) {
+      issues.push('Block 1: Hash mismatch');
+    }
+
     // Verify chain integrity
     for (let i = 1; i < blocks.length; i++) {
       const current = blocks[i];
@@ -98,7 +167,16 @@ export class LedgerService {
       }
 
       // Verify block hash
-      const blockData = `${current.previous_hash}${current.created_at}${current.transaction_type}${current.entity_type}${current.entity_id}${current.data_hash}${current.created_by}`;
+      const blockData = this.buildBlockData({
+        previousHash: current.previous_hash,
+        timestamp: current.created_at,
+        transactionType: current.transaction_type ?? current.action,
+        entityType: current.entity_type,
+        entityId: current.entity_id,
+        dataHash: current.data_hash,
+        data: current.data,
+        createdBy: current.created_by,
+      });
       const calculatedHash = generateHash(blockData);
 
       if (calculatedHash !== current.transaction_hash) {

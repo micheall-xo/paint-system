@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { pool } from '../config/database';
 import { createError } from '../middleware/error.middleware';
 import ledgerService from './ledger.service';
+import notificationService from './notification.service';
 import { v4 as uuidv4 } from 'uuid';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
@@ -198,6 +199,8 @@ export class PaymentService {
         transaction.user_id
       );
 
+      await this.sendPaymentCompletedNotifications(transaction);
+
       return {
         transactionId: transaction.id,
         status: 'completed',
@@ -248,6 +251,8 @@ export class PaymentService {
         { orderId: transaction.order_id, amount: transaction.amount },
         transaction.user_id
       );
+
+      await this.sendPaymentCompletedNotifications(transaction);
     }
 
     return {
@@ -296,6 +301,8 @@ export class PaymentService {
         userId
       );
 
+      await this.sendRefundNotifications(transaction, refundAmount, userId);
+
       return {
         refundId: mockRefundId,
         amount: refundAmount,
@@ -328,6 +335,8 @@ export class PaymentService {
       { refundId: refund.id, amount: refund.amount / 100 },
       userId
     );
+
+    await this.sendRefundNotifications(transaction, refund.amount / 100, userId);
 
     return {
       refundId: refund.id,
@@ -364,6 +373,51 @@ export class PaymentService {
       'UPDATE orders SET status = $1, updated_at = NOW() WHERE id = $2',
       ['cancelled', orderId]
     );
+  }
+
+  private async sendPaymentCompletedNotifications(transaction: any) {
+    await Promise.all([
+      notificationService.createNotification({
+        userId: transaction.user_id,
+        title: 'Payment completed',
+        message: `Your payment for order ${transaction.order_id} was confirmed.`,
+        category: 'payment',
+        route: '/customer/orders',
+        sourceType: 'payment',
+        sourceId: transaction.id,
+      }),
+      notificationService.createNotificationsForRoles(
+        ['admin'],
+        {
+          title: 'Payment received',
+          message: `Payment ${transaction.transaction_hash} was completed successfully.`,
+          category: 'payment',
+          route: '/admin/transactions',
+          sourceType: 'payment',
+          sourceId: transaction.id,
+          metadata: {
+            orderId: transaction.order_id,
+            amount: transaction.amount,
+          },
+        }
+      ),
+    ]);
+  }
+
+  private async sendRefundNotifications(transaction: any, amount: number, createdBy: string) {
+    await notificationService.createNotification({
+      userId: transaction.user_id,
+      title: 'Refund processed',
+      message: `A refund of ${Number(amount).toFixed(2)} ${transaction.currency} was processed for your order.`,
+      category: 'payment',
+      route: '/customer/orders',
+      sourceType: 'payment',
+      sourceId: transaction.id,
+      metadata: {
+        amount,
+      },
+      createdBy,
+    });
   }
 }
 

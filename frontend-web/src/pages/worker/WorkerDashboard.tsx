@@ -8,6 +8,8 @@ import Scanner from './Scanner';
 import Defects from './Defects';
 import History from './History';
 import AccessControl from './AccessControl';
+import MessagesPage from '../shared/MessagesPage';
+import NotificationsPage from '../shared/NotificationsPage';
 
 const WorkerDashboard: React.FC = () => {
   return (
@@ -20,6 +22,8 @@ const WorkerDashboard: React.FC = () => {
         <Route path="scanner" element={<Scanner />} />
         <Route path="defects" element={<Defects />} />
         <Route path="history" element={<History />} />
+        <Route path="messages" element={<MessagesPage />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="*" element={<Navigate to="/worker" replace />} />
       </Route>
     </Routes>
