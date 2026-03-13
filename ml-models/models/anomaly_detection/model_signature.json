@@ -1,0 +1,14 @@
+{
+  "inputs": [
+    "nfc_uid",
+    "scan_timestamp",
+    "device_id",
+    "location_lat",
+    "location_lng",
+    "scan_count_24h"
+  ],
+  "outputs": [
+    "anomaly_score",
+    "is_anomaly"
+  ]
+}

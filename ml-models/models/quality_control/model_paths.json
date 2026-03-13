@@ -1,0 +1,4 @@
+{
+  "model_path": "ml-models\\models\\quality_control\\model.json",
+  "model_format": "json"
+}

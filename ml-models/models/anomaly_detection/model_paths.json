@@ -1,0 +1,4 @@
+{
+  "model_path": "ml-models\\models\\anomaly_detection\\model.json",
+  "model_format": "json"
+}

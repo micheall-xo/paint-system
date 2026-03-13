@@ -1,0 +1,12 @@
+{
+  "name": "demand_forecasting",
+  "version": "0.2.0",
+  "trained_at": "2026-02-05T06:47:04.589245+00:00",
+  "algorithm": "Linear regression baseline",
+  "metrics": {
+    "train_samples": 1800,
+    "target_output": "forecasted_demand"
+  },
+  "model_format": "json",
+  "notes": "Trained on synthetic data. Replace with real production training."
+}

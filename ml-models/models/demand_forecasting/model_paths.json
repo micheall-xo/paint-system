@@ -1,0 +1,4 @@
+{
+  "model_path": "ml-models\\models\\demand_forecasting\\model.json",
+  "model_format": "json"
+}

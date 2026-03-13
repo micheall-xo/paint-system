@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "a7c7eee7-252a-4866-995c-c0c1638a7d0b"
+      }
+    },
+    "android": {
+      "package": "com.micheallxo.paintsystembackend"
+    },
+    "ios": {
+      "bundleIdentifier": "yy",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    }
+  }
+}

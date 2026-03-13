@@ -1,0 +1,15 @@
+{
+  "name": "quality_control",
+  "version": "0.2.0",
+  "trained_at": "2026-02-05T06:47:03.894410+00:00",
+  "algorithm": "Linear regression baseline",
+  "metrics": {
+    "train_samples": 1500,
+    "target_outputs": [
+      "quality_score",
+      "defect_probability"
+    ]
+  },
+  "model_format": "json",
+  "notes": "Trained on synthetic data. Replace with real production training."
+}

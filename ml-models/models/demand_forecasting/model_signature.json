@@ -1,0 +1,12 @@
+{
+  "inputs": [
+    "product_id",
+    "day_of_year",
+    "seasonality_index",
+    "promotion_flag",
+    "lagged_sales"
+  ],
+  "outputs": [
+    "forecasted_demand"
+  ]
+}

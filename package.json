@@ -1,0 +1,53 @@
+{
+  "name": "paint-manufacturing-system",
+  "version": "1.0.0",
+  "description": "Full-stack management system for paint manufacturing company",
+  "private": true,
+  "workspaces": {
+    "packages": [
+      "backend",
+      "frontend-web",
+      "mobile-app"
+    ],
+    "nohoist": [
+      "**/react",
+      "**/react/**",
+      "**/react-native",
+      "**/react-native/**",
+      "**/react-dom",
+      "**/react-dom/**",
+      "**/expo-status-bar",
+      "**/expo-status-bar/**"
+    ]
+  },
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend-web && npm start",
+    "dev:mobile": "cd mobile-app && npm start",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend-web && npm install && cd ../mobile-app && npm install",
+    "build": "npm run build:backend && npm run build:frontend",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend-web && npm run build"
+  },
+  "keywords": [
+    "paint",
+    "manufacturing",
+    "management",
+    "nfc",
+    "blockchain",
+    "ml"
+  ],
+  "author": "Micheal Angelo",
+  "license": "MIT",
+  "devDependencies": {
+    "@babel/core": "^7.28.5",
+    "@babel/runtime": "^7.28.4",
+    "@types/react": "~19.1.10",
+    "babel-plugin-module-resolver": "^5.0.2"
+  },
+  "dependencies": {
+    "expo": "^54.0.31",
+    "react-native-web": "^0.21.0",
+    "react-navigation": "^5.0.0"
+  }
+}
