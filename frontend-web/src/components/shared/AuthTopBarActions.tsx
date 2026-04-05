@@ -21,12 +21,10 @@ import {
   LightMode as LightModeIcon,
   Add as AddIcon,
   NotificationsActive as NotificationsActiveIcon,
-  Download as DownloadIcon,
 } from '@mui/icons-material';
 import { useColorMode } from '../../theme/ColorModeContext';
 import { useI18n } from '../../i18n/I18nProvider';
 import { getNotificationPermission, requestNotificationPermission } from '../../services/notifications';
-import { usePwa } from '../../contexts/PwaContext';
 
 const languageLabels: Record<string, string> = {
   en: 'English',
@@ -42,7 +40,6 @@ const emptyCustom = { code: '', label: '', translations: '' };
 const AuthTopBarActions: React.FC = () => {
   const { mode, toggleMode } = useColorMode();
   const { language, languages, setLanguage, addCustomLanguage, t } = useI18n();
-  const { canInstall, installApp, isInstalled } = usePwa();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [customOpen, setCustomOpen] = React.useState(false);
   const [customForm, setCustomForm] = React.useState(emptyCustom);
@@ -100,7 +97,7 @@ const AuthTopBarActions: React.FC = () => {
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-      {(canInstall || isInstalled) && (
+      {/* {(canInstall || isInstalled) && (
         <Button
           variant={isInstalled ? 'contained' : 'outlined'}
           color="inherit"
@@ -111,7 +108,7 @@ const AuthTopBarActions: React.FC = () => {
         >
           {isInstalled ? 'App installed' : 'Install app'}
         </Button>
-      )}
+      )} */}
       <Button
         variant={permission === 'granted' ? 'contained' : 'outlined'}
         color={permission === 'denied' ? 'warning' : 'inherit'}

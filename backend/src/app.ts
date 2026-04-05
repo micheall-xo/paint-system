@@ -10,7 +10,7 @@ import { rateLimiter } from './middleware/rateLimiter.middleware';
 import { auditLog } from './middleware/audit.middleware';
 import { connectDB } from './config/database';
 import { ensureSchemaCompatibility } from './config/schemaCompatibility';
-import { initRedis } from './config/redis';
+// import { initRedis } from './config/redis';
 
 // Routes
 import authRoutes from './routes/auth.routes';
@@ -98,7 +98,7 @@ app.use((req: Request, res: Response) => {
 app.use(errorHandler);
 
 const startServer = async () => {
-  await initRedis();
+  // await initRedis();
   await connectDB();
   await ensureSchemaCompatibility();
 

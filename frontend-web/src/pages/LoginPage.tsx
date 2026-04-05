@@ -4,7 +4,6 @@ import { TextField, Button, Typography, Box, Alert, Link, CircularProgress } fro
 import { useAuthStore } from '../store/authStore';
 import AuthShell from '../components/shared/AuthShell';
 import { useI18n } from '../i18n/I18nProvider';
-import { usePwa } from '../contexts/PwaContext';
 
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -19,7 +18,6 @@ const LoginPage: React.FC = () => {
   });
   const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
-  const { canInstall, installApp, isInstalled } = usePwa();
 
   const extractErrorText = (err: any) => {
     const data = err?.response?.data;
@@ -134,7 +132,7 @@ const LoginPage: React.FC = () => {
         >
           {isSubmitting ? `${t('actions.signIn')}...` : t('actions.signIn')}
         </Button>
-        {(canInstall || isInstalled) && (
+        {/* {(canInstall || isInstalled) && (
           <Button
             fullWidth
             variant="outlined"
@@ -144,7 +142,7 @@ const LoginPage: React.FC = () => {
           >
             {isInstalled ? 'App installed on this device' : 'Install app to this device'}
           </Button>
-        )}
+        )} */}
         <Box sx={{ textAlign: 'center' }}>
           <Typography variant="body2">
             {t('auth.noAccount')}{' '}
